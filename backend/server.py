@@ -207,17 +207,18 @@ async def batch_predict(request: BatchPredictionRequest):
         predictions = ml_model.predict(users)
         
         # Update users with predictions
+        from pymongo import UpdateOne
         bulk_operations = []
         for user, prediction in zip(users, predictions):
-            bulk_operations.append({
-                "update_one": {
-                    "filter": {"user_id": user['user_id']},
-                    "update": {"$set": {
+            bulk_operations.append(
+                UpdateOne(
+                    {"user_id": user['user_id']},
+                    {"$set": {
                         "predicted_churn_probability": prediction['churn_probability'],
                         "predicted_risk_level": prediction['risk_level']
                     }}
-                }
-            })
+                )
+            )
         
         if bulk_operations:
             await db.users.bulk_write(bulk_operations)
